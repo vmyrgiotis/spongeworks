@@ -37,6 +37,42 @@ The notebook builds a processing chain that:
 5. Global Flood Monitoring (GFM)
 - Includes STAC-based retrieval and plotting blocks (currently commented in parts of the notebook).
 
+### Seasonal soil-moisture anomalies
+
+The final section of [`spongeworks_UDP_WIP.ipynb`](./spongeworks_UDP_WIP.ipynb)
+reads [Eurac CGLS_SSM STAC](https://stac.eurac.edu/collections/CGLS_SSM/items)
+and computes a seasonal z-score per native pixel and observation date:
+`(SSM - seasonal mean) / seasonal standard deviation`.
+It uses valid observations within +/-3 calendar days of the matching date in
+each of the previous three years, with February 29 mapped to February 28 in
+non-leap reference years. Population standard deviation (`ddof=0`) is used;
+fewer than two valid samples or zero variance gives a missing z-score.
+Positive anomalies indicate wetter conditions, negative anomalies drier conditions.
+
+Run the AOI/POI setup and the two soil-moisture cells. Processing runs locally,
+not as an openEO UDP: the STAC assets are Kerchunk indexes referencing original
+daily NetCDFs, which are downloaded and subset to the AOI's bounding box.
+Packed flags/no-data are masked before scaling to percent saturation.
+The native grid and observation dates are retained, without interpolation.
+Missing target observations remain missing; incomplete reference years are
+allowed, with actual per-pixel support recorded in `baseline_sample_count`.
+
+Target intervals use inclusive starts and exclusive ends. They must be inside
+the collection's advertised coverage (currently 2014-10-03 through 2024-08-17);
+the notebook's November 2024 POI is deliberately rejected rather than silently
+clipped. The AOI must overlap the European grid. Start with a short POI because
+daily files are downloaded synchronously, and history is held in local memory
+for each target year.
+
+Annual NetCDFs are written under
+`eo_data/<site>/SSM_seasonal_anomaly/<year>/` with variables `ssm`,
+`soil_moisture_anomaly`, `seasonal_mean`, `seasonal_std`, and
+`baseline_sample_count`. Focused offline tests can be run with:
+
+```bash
+uv run python -m unittest discover -s tests -p 'test_soil_moisture_anomaly.py'
+```
+
 ## Repository Outputs
 
 Generated outputs are written to:
