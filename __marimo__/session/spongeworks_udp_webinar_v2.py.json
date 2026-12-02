@@ -1,0 +1,438 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.26.0",
+    "script_metadata_hash": "6d282c344f4f5e581f78200883a9cf1a"
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "209e2f4957d42bcd9a936a508fe9080a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"spongeworks-water-soil-moisture-monitoring-with-openeo-udps\">\ud83c\udf0a SpongeWorks \u2014 Water &amp; Soil-Moisture Monitoring with openEO UDPs</h1>\n<span class=\"paragraph\"><strong>Reusable Earth-observation workflows for sponge-landscape monitoring, packaged as\n<a href=\"https://open-eo.github.io/openeo-python-client/udp.html\" rel=\"noopener noreferrer\" target=\"_blank\">openEO User-Defined Processes (UDPs)</a>\non the <a href=\"https://dataspace.copernicus.eu/\" rel=\"noopener noreferrer\" target=\"_blank\">Copernicus Data Space Ecosystem (CDSE)</a>.</strong></span>\n<span class=\"paragraph\">This notebook demonstrates three complementary wetness indicators over a study site:</span>\n<table>\n<thead>\n<tr>\n<th>#</th>\n<th>Indicator</th>\n<th>Sensor / source</th>\n<th>UDP id</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>NDWI surface water</td>\n<td>Sentinel-2 L2A</td>\n<td><code>ndwi_s2_clear_v2</code></td>\n</tr>\n<tr>\n<td>2</td>\n<td>Flood mask \u2014 fixed backscatter thresholds</td>\n<td>Sentinel-1 GRD</td>\n<td><code>flood_mask_s1_vh_v2</code></td>\n</tr>\n<tr>\n<td>3</td>\n<td>Soil-moisture seasonal anomaly (z-score)</td>\n<td>CLMS SSM Europe 1 km</td>\n<td><code>ssm_seasonal_anomaly_zscore_v1</code></td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\"><strong>How to drive this deck</strong> (powered by reveal.js \u2014 arrow keys to navigate,\npress <code>S</code> for speaker view, <code>C</code> to toggle code on a slide)</span>\n<ol>\n<li>Pick a site and period of interest \u2014 the AOI map updates reactively.</li>\n<li>Click <strong>Connect</strong> to authenticate with your (free) CDSE account.</li>\n<li>Each workflow has its own \u25b6 button that registers the UDP on the backend and\n   launches batch jobs. <em>Nothing is submitted until you press it.</em></li>\n<li>Results are downloaded as NetCDF and explored with interactive maps \u2014 pick an\n   acquisition date and zoom/pan into any region.</li>\n</ol>\n<blockquote>\n<span class=\"paragraph\">\u26a0\ufe0f Batch jobs run on CDSE infrastructure and consume processing credits.\nExpect a few minutes per job.</span>\n</blockquote></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "41ef644a54f7911ba2b1b63ba8e941ee",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"0-setup\">0 \u00b7 Setup</h2>\n<span class=\"paragraph\">Imports, plus shared helpers that load the downloaded NetCDF time-series and\nrender any acquisition date as a zoomable, pannable map.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "e6384d9e0c0a5cb3e9371742dc5b14ef",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "d5fa4143871c6ff47e543c08939eafaf",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\"><strong>Visualisation helpers defined</strong> \u2014 <code>load_netcdf_frames</code>, <code>water_frame_figure</code> and <code>anomaly_frame_figure</code> turn the downloaded NetCDF time-series into zoomable, pannable per-date maps.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "lEQa",
+      "code_hash": "edfbe78b1798c58aa7c0199635b029e9",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"1-study-area-period-of-interest\">1 \u00b7 Study area &amp; period of interest</h2>\n<span class=\"paragraph\">Pick a <strong>site</strong> and a <strong>period of interest (POI)</strong>. The site's areas of interest\n(AOIs) are loaded from local vector files, then a bounding box with a 1 km margin\nis built around them (computed in the site's UTM zone, exported in EPSG:4326).</span>\n<span class=\"paragraph\">This bounding box becomes the <code>spatial_extent</code> passed to every UDP below.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "PKri",
+      "code_hash": "c607fb141e3fa5fe20923c299e8e6280",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 2rem'><marimo-ui-element object-id='PKri-0' random-id='51b8654c-175c-e6d7-ac12-bfba087c40cb'><marimo-dropdown data-initial-value='&#91;&quot;milton&quot;&#93;' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003eSite&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-options='&#91;&quot;milton&quot;,&quot;leze&quot;,&quot;pinios&quot;,&quot;vecht&quot;&#93;' data-allow-select-none='false' data-searchable='false' data-full-width='false' data-disabled='false'></marimo-dropdown></marimo-ui-element><marimo-ui-element object-id='PKri-1' random-id='6e98a2a3-1aa5-001a-c9c5-850233a2da9e'><marimo-date data-initial-value='&quot;2024-11-20&quot;' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003ePOI start&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-start='&quot;0001-01-01&quot;' data-stop='&quot;9999-12-31&quot;' data-full-width='false' data-disabled='false'></marimo-date></marimo-ui-element><marimo-ui-element object-id='PKri-2' random-id='eacf3b90-0847-921c-3b03-924d46c543c0'><marimo-date data-initial-value='&quot;2024-11-30&quot;' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003ePOI end&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-start='&quot;0001-01-01&quot;' data-stop='&quot;9999-12-31&quot;' data-full-width='false' data-disabled='false'></marimo-date></marimo-ui-element></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Xref",
+      "code_hash": "9a9251164d90e7c8cba3d9be81b52f0a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\"><strong>Site:</strong> <code>milton</code> &nbsp;\u00b7&nbsp; <strong>POI:</strong> 2024-11-20 \u2192 2024-11-30 &nbsp;\u00b7&nbsp; <strong>bbox (EPSG:4326):</strong> W=-1.6582, S=51.8527, E=-1.6073, N=51.8725</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "SFPL",
+      "code_hash": "dbc299195b84d133195a0426d5b0c183",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"interactive-aoi-map\">Interactive AOI map</h3>\n<span class=\"paragraph\">Blue outline = query bounding box \u00b7 red = areas/points of interest\n(hover for attributes, toggle layers top-right).</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "BYtC",
+      "code_hash": "7746be46fb9e7e1ffe7ea1cb27813cd0",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style=\"width:100%;\"><div style=\"position:relative;width:100%;height:0;padding-bottom:60%;\"><span style=\"color:#565656\">Make this Notebook Trusted to load map: File -> Trust Notebook</span><iframe srcdoc=\"&lt;!DOCTYPE html&gt;\n&lt;html&gt;\n&lt;head&gt;\n    \n    &lt;meta http-equiv=&quot;content-type&quot; content=&quot;text/html; charset=UTF-8&quot; /&gt;\n    &lt;script src=&quot;https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js&quot;&gt;&lt;/script&gt;\n    &lt;script src=&quot;https://code.jquery.com/jquery-3.7.1.min.js&quot;&gt;&lt;/script&gt;\n    &lt;script src=&quot;https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js&quot;&gt;&lt;/script&gt;\n    &lt;script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js&quot;&gt;&lt;/script&gt;\n    &lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css&quot;/&gt;\n    &lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css&quot;/&gt;\n    &lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css&quot;/&gt;\n    &lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css&quot;/&gt;\n    &lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css&quot;/&gt;\n    \n            &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,\n                initial-scale=1.0, maximum-scale=1.0, user-scalable=no&quot; /&gt;\n            &lt;style&gt;\n                #map_8321ccc0d42dffda3505f341fecad777 {\n                    position: relative;\n                    width: 100.0vw;\n                    height: 100.0vh;\n\n                    left: 0.0%;\n                    top: 0.0%;\n                }\n                .leaflet-container { font-size: 1rem; }\n            &lt;/style&gt;\n\n            &lt;style&gt;html, body {\n                width: 100%;\n                height: 100%;\n                margin: 0;\n                padding: 0;\n            }\n            &lt;/style&gt;\n\n            &lt;style&gt;/*\n * Glyphicons Halflings -- the icon font used by folium&#x27;s default Awesome Markers\n * (Icon(prefix=&quot;glyphicon&quot;)). Extracted from Bootstrap 3&#x27;s glyphicon rules only.\n *\n * folium previously loaded netdna&#x27;s bootstrap-glyphicons.css, which despite its\n * name ships a full Bootstrap-3 base stylesheet (normalize reset + global `body`\n * rules) that leaked onto the host page (GH-1820). This file provides just the\n * @font-face and .glyphicon/.glyphicon-* rules needed for the markers, with no\n * page-wide side effects. Font files are served from jsDelivr.\n */\n@font-face{font-family:&#x27;Glyphicons Halflings&#x27;;src:url(&#x27;https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.eot&#x27;);src:url(&#x27;https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.eot?#iefix&#x27;) format(&#x27;embedded-opentype&#x27;),url(&#x27;https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.woff&#x27;) format(&#x27;woff&#x27;),url(&#x27;https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.ttf&#x27;) format(&#x27;truetype&#x27;),url(&#x27;https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.svg#glyphicons-halflingsregular&#x27;) format(&#x27;svg&#x27;);}.glyphicon{position:relative;top:1px;display:inline-block;font-family:&#x27;Glyphicons Halflings&#x27;;font-style:normal;font-weight:normal;line-height:1;-webkit-font-smoothing:antialiased;}\n.glyphicon-asterisk:before{content:&quot;\\2a&quot;;}\n.glyphicon-plus:before{content:&quot;\\2b&quot;;}\n.glyphicon-euro:before{content:&quot;\\20ac&quot;;}\n.glyphicon-minus:before{content:&quot;\\2212&quot;;}\n.glyphicon-cloud:before{content:&quot;\\2601&quot;;}\n.glyphicon-envelope:before{content:&quot;\\2709&quot;;}\n.glyphicon-pencil:before{content:&quot;\\270f&quot;;}\n.glyphicon-glass:before{content:&quot;\\e001&quot;;}\n.glyphicon-music:before{content:&quot;\\e002&quot;;}\n.glyphicon-search:before{content:&quot;\\e003&quot;;}\n.glyphicon-heart:before{content:&quot;\\e005&quot;;}\n.glyphicon-star:before{content:&quot;\\e006&quot;;}\n.glyphicon-star-empty:before{content:&quot;\\e007&quot;;}\n.glyphicon-user:before{content:&quot;\\e008&quot;;}\n.glyphicon-film:before{content:&quot;\\e009&quot;;}\n.glyphicon-th-large:before{content:&quot;\\e010&quot;;}\n.glyphicon-th:before{content:&quot;\\e011&quot;;}\n.glyphicon-th-list:before{content:&quot;\\e012&quot;;}\n.glyphicon-ok:before{content:&quot;\\e013&quot;;}\n.glyphicon-remove:before{content:&quot;\\e014&quot;;}\n.glyphicon-zoom-in:before{content:&quot;\\e015&quot;;}\n.glyphicon-zoom-out:before{content:&quot;\\e016&quot;;}\n.glyphicon-off:before{content:&quot;\\e017&quot;;}\n.glyphicon-signal:before{content:&quot;\\e018&quot;;}\n.glyphicon-cog:before{content:&quot;\\e019&quot;;}\n.glyphicon-trash:before{content:&quot;\\e020&quot;;}\n.glyphicon-home:before{content:&quot;\\e021&quot;;}\n.glyphicon-file:before{content:&quot;\\e022&quot;;}\n.glyphicon-time:before{content:&quot;\\e023&quot;;}\n.glyphicon-road:before{content:&quot;\\e024&quot;;}\n.glyphicon-download-alt:before{content:&quot;\\e025&quot;;}\n.glyphicon-download:before{content:&quot;\\e026&quot;;}\n.glyphicon-upload:before{content:&quot;\\e027&quot;;}\n.glyphicon-inbox:before{content:&quot;\\e028&quot;;}\n.glyphicon-play-circle:before{content:&quot;\\e029&quot;;}\n.glyphicon-repeat:before{content:&quot;\\e030&quot;;}\n.glyphicon-refresh:before{content:&quot;\\e031&quot;;}\n.glyphicon-list-alt:before{content:&quot;\\e032&quot;;}\n.glyphicon-flag:before{content:&quot;\\e034&quot;;}\n.glyphicon-headphones:before{content:&quot;\\e035&quot;;}\n.glyphicon-volume-off:before{content:&quot;\\e036&quot;;}\n.glyphicon-volume-down:before{content:&quot;\\e037&quot;;}\n.glyphicon-volume-up:before{content:&quot;\\e038&quot;;}\n.glyphicon-qrcode:before{content:&quot;\\e039&quot;;}\n.glyphicon-barcode:before{content:&quot;\\e040&quot;;}\n.glyphicon-tag:before{content:&quot;\\e041&quot;;}\n.glyphicon-tags:before{content:&quot;\\e042&quot;;}\n.glyphicon-book:before{content:&quot;\\e043&quot;;}\n.glyphicon-print:before{content:&quot;\\e045&quot;;}\n.glyphicon-font:before{content:&quot;\\e047&quot;;}\n.glyphicon-bold:before{content:&quot;\\e048&quot;;}\n.glyphicon-italic:before{content:&quot;\\e049&quot;;}\n.glyphicon-text-height:before{content:&quot;\\e050&quot;;}\n.glyphicon-text-width:before{content:&quot;\\e051&quot;;}\n.glyphicon-align-left:before{content:&quot;\\e052&quot;;}\n.glyphicon-align-center:before{content:&quot;\\e053&quot;;}\n.glyphicon-align-right:before{content:&quot;\\e054&quot;;}\n.glyphicon-align-justify:before{content:&quot;\\e055&quot;;}\n.glyphicon-list:before{content:&quot;\\e056&quot;;}\n.glyphicon-indent-left:before{content:&quot;\\e057&quot;;}\n.glyphicon-indent-right:before{content:&quot;\\e058&quot;;}\n.glyphicon-facetime-video:before{content:&quot;\\e059&quot;;}\n.glyphicon-picture:before{content:&quot;\\e060&quot;;}\n.glyphicon-map-marker:before{content:&quot;\\e062&quot;;}\n.glyphicon-adjust:before{content:&quot;\\e063&quot;;}\n.glyphicon-tint:before{content:&quot;\\e064&quot;;}\n.glyphicon-edit:before{content:&quot;\\e065&quot;;}\n.glyphicon-share:before{content:&quot;\\e066&quot;;}\n.glyphicon-check:before{content:&quot;\\e067&quot;;}\n.glyphicon-move:before{content:&quot;\\e068&quot;;}\n.glyphicon-step-backward:before{content:&quot;\\e069&quot;;}\n.glyphicon-fast-backward:before{content:&quot;\\e070&quot;;}\n.glyphicon-backward:before{content:&quot;\\e071&quot;;}\n.glyphicon-play:before{content:&quot;\\e072&quot;;}\n.glyphicon-pause:before{content:&quot;\\e073&quot;;}\n.glyphicon-stop:before{content:&quot;\\e074&quot;;}\n.glyphicon-forward:before{content:&quot;\\e075&quot;;}\n.glyphicon-fast-forward:before{content:&quot;\\e076&quot;;}\n.glyphicon-step-forward:before{content:&quot;\\e077&quot;;}\n.glyphicon-eject:before{content:&quot;\\e078&quot;;}\n.glyphicon-chevron-left:before{content:&quot;\\e079&quot;;}\n.glyphicon-chevron-right:before{content:&quot;\\e080&quot;;}\n.glyphicon-plus-sign:before{content:&quot;\\e081&quot;;}\n.glyphicon-minus-sign:before{content:&quot;\\e082&quot;;}\n.glyphicon-remove-sign:before{content:&quot;\\e083&quot;;}\n.glyphicon-ok-sign:before{content:&quot;\\e084&quot;;}\n.glyphicon-question-sign:before{content:&quot;\\e085&quot;;}\n.glyphicon-info-sign:before{content:&quot;\\e086&quot;;}\n.glyphicon-screenshot:before{content:&quot;\\e087&quot;;}\n.glyphicon-remove-circle:before{content:&quot;\\e088&quot;;}\n.glyphicon-ok-circle:before{content:&quot;\\e089&quot;;}\n.glyphicon-ban-circle:before{content:&quot;\\e090&quot;;}\n.glyphicon-arrow-left:before{content:&quot;\\e091&quot;;}\n.glyphicon-arrow-right:before{content:&quot;\\e092&quot;;}\n.glyphicon-arrow-up:before{content:&quot;\\e093&quot;;}\n.glyphicon-arrow-down:before{content:&quot;\\e094&quot;;}\n.glyphicon-share-alt:before{content:&quot;\\e095&quot;;}\n.glyphicon-resize-full:before{content:&quot;\\e096&quot;;}\n.glyphicon-resize-small:before{content:&quot;\\e097&quot;;}\n.glyphicon-exclamation-sign:before{content:&quot;\\e101&quot;;}\n.glyphicon-gift:before{content:&quot;\\e102&quot;;}\n.glyphicon-leaf:before{content:&quot;\\e103&quot;;}\n.glyphicon-eye-open:before{content:&quot;\\e105&quot;;}\n.glyphicon-eye-close:before{content:&quot;\\e106&quot;;}\n.glyphicon-warning-sign:before{content:&quot;\\e107&quot;;}\n.glyphicon-plane:before{content:&quot;\\e108&quot;;}\n.glyphicon-random:before{content:&quot;\\e110&quot;;}\n.glyphicon-comment:before{content:&quot;\\e111&quot;;}\n.glyphicon-magnet:before{content:&quot;\\e112&quot;;}\n.glyphicon-chevron-up:before{content:&quot;\\e113&quot;;}\n.glyphicon-chevron-down:before{content:&quot;\\e114&quot;;}\n.glyphicon-retweet:before{content:&quot;\\e115&quot;;}\n.glyphicon-shopping-cart:before{content:&quot;\\e116&quot;;}\n.glyphicon-folder-close:before{content:&quot;\\e117&quot;;}\n.glyphicon-folder-open:before{content:&quot;\\e118&quot;;}\n.glyphicon-resize-vertical:before{content:&quot;\\e119&quot;;}\n.glyphicon-resize-horizontal:before{content:&quot;\\e120&quot;;}\n.glyphicon-hdd:before{content:&quot;\\e121&quot;;}\n.glyphicon-bullhorn:before{content:&quot;\\e122&quot;;}\n.glyphicon-certificate:before{content:&quot;\\e124&quot;;}\n.glyphicon-thumbs-up:before{content:&quot;\\e125&quot;;}\n.glyphicon-thumbs-down:before{content:&quot;\\e126&quot;;}\n.glyphicon-hand-right:before{content:&quot;\\e127&quot;;}\n.glyphicon-hand-left:before{content:&quot;\\e128&quot;;}\n.glyphicon-hand-up:before{content:&quot;\\e129&quot;;}\n.glyphicon-hand-down:before{content:&quot;\\e130&quot;;}\n.glyphicon-circle-arrow-right:before{content:&quot;\\e131&quot;;}\n.glyphicon-circle-arrow-left:before{content:&quot;\\e132&quot;;}\n.glyphicon-circle-arrow-up:before{content:&quot;\\e133&quot;;}\n.glyphicon-circle-arrow-down:before{content:&quot;\\e134&quot;;}\n.glyphicon-globe:before{content:&quot;\\e135&quot;;}\n.glyphicon-tasks:before{content:&quot;\\e137&quot;;}\n.glyphicon-filter:before{content:&quot;\\e138&quot;;}\n.glyphicon-fullscreen:before{content:&quot;\\e140&quot;;}\n.glyphicon-dashboard:before{content:&quot;\\e141&quot;;}\n.glyphicon-heart-empty:before{content:&quot;\\e143&quot;;}\n.glyphicon-link:before{content:&quot;\\e144&quot;;}\n.glyphicon-phone:before{content:&quot;\\e145&quot;;}\n.glyphicon-usd:before{content:&quot;\\e148&quot;;}\n.glyphicon-gbp:before{content:&quot;\\e149&quot;;}\n.glyphicon-sort:before{content:&quot;\\e150&quot;;}\n.glyphicon-sort-by-alphabet:before{content:&quot;\\e151&quot;;}\n.glyphicon-sort-by-alphabet-alt:before{content:&quot;\\e152&quot;;}\n.glyphicon-sort-by-order:before{content:&quot;\\e153&quot;;}\n.glyphicon-sort-by-order-alt:before{content:&quot;\\e154&quot;;}\n.glyphicon-sort-by-attributes:before{content:&quot;\\e155&quot;;}\n.glyphicon-sort-by-attributes-alt:before{content:&quot;\\e156&quot;;}\n.glyphicon-unchecked:before{content:&quot;\\e157&quot;;}\n.glyphicon-expand:before{content:&quot;\\e158&quot;;}\n.glyphicon-collapse-down:before{content:&quot;\\e159&quot;;}\n.glyphicon-collapse-up:before{content:&quot;\\e160&quot;;}\n.glyphicon-log-in:before{content:&quot;\\e161&quot;;}\n.glyphicon-flash:before{content:&quot;\\e162&quot;;}\n.glyphicon-log-out:before{content:&quot;\\e163&quot;;}\n.glyphicon-new-window:before{content:&quot;\\e164&quot;;}\n.glyphicon-record:before{content:&quot;\\e165&quot;;}\n.glyphicon-save:before{content:&quot;\\e166&quot;;}\n.glyphicon-open:before{content:&quot;\\e167&quot;;}\n.glyphicon-saved:before{content:&quot;\\e168&quot;;}\n.glyphicon-import:before{content:&quot;\\e169&quot;;}\n.glyphicon-export:before{content:&quot;\\e170&quot;;}\n.glyphicon-send:before{content:&quot;\\e171&quot;;}\n.glyphicon-floppy-disk:before{content:&quot;\\e172&quot;;}\n.glyphicon-floppy-saved:before{content:&quot;\\e173&quot;;}\n.glyphicon-floppy-remove:before{content:&quot;\\e174&quot;;}\n.glyphicon-floppy-save:before{content:&quot;\\e175&quot;;}\n.glyphicon-floppy-open:before{content:&quot;\\e176&quot;;}\n.glyphicon-credit-card:before{content:&quot;\\e177&quot;;}\n.glyphicon-transfer:before{content:&quot;\\e178&quot;;}\n.glyphicon-cutlery:before{content:&quot;\\e179&quot;;}\n.glyphicon-header:before{content:&quot;\\e180&quot;;}\n.glyphicon-compressed:before{content:&quot;\\e181&quot;;}\n.glyphicon-earphone:before{content:&quot;\\e182&quot;;}\n.glyphicon-phone-alt:before{content:&quot;\\e183&quot;;}\n.glyphicon-tower:before{content:&quot;\\e184&quot;;}\n.glyphicon-stats:before{content:&quot;\\e185&quot;;}\n.glyphicon-sd-video:before{content:&quot;\\e186&quot;;}\n.glyphicon-hd-video:before{content:&quot;\\e187&quot;;}\n.glyphicon-subtitles:before{content:&quot;\\e188&quot;;}\n.glyphicon-sound-stereo:before{content:&quot;\\e189&quot;;}\n.glyphicon-sound-dolby:before{content:&quot;\\e190&quot;;}\n.glyphicon-sound-5-1:before{content:&quot;\\e191&quot;;}\n.glyphicon-sound-6-1:before{content:&quot;\\e192&quot;;}\n.glyphicon-sound-7-1:before{content:&quot;\\e193&quot;;}\n.glyphicon-copyright-mark:before{content:&quot;\\e194&quot;;}\n.glyphicon-registration-mark:before{content:&quot;\\e195&quot;;}\n.glyphicon-cloud-download:before{content:&quot;\\e197&quot;;}\n.glyphicon-cloud-upload:before{content:&quot;\\e198&quot;;}\n.glyphicon-tree-conifer:before{content:&quot;\\e199&quot;;}\n.glyphicon-tree-deciduous:before{content:&quot;\\e200&quot;;}\n.glyphicon-briefcase:before{content:&quot;\\1f4bc&quot;;}\n.glyphicon-calendar:before{content:&quot;\\1f4c5&quot;;}\n.glyphicon-pushpin:before{content:&quot;\\1f4cc&quot;;}\n.glyphicon-paperclip:before{content:&quot;\\1f4ce&quot;;}\n.glyphicon-camera:before{content:&quot;\\1f4f7&quot;;}\n.glyphicon-lock:before{content:&quot;\\1f512&quot;;}\n.glyphicon-bell:before{content:&quot;\\1f514&quot;;}\n.glyphicon-bookmark:before{content:&quot;\\1f516&quot;;}\n.glyphicon-fire:before{content:&quot;\\1f525&quot;;}\n.glyphicon-wrench:before{content:&quot;\\1f527&quot;;}\n&lt;/style&gt;\n\n            &lt;script&gt;\n                L_NO_TOUCH = false;\n                L_DISABLE_3D = false;\n            &lt;/script&gt;\n\n        \n    \n                    &lt;style&gt;\n                        .foliumtooltip {\n                            \n                        }\n                       .foliumtooltip table{\n                            margin: auto;\n                        }\n                        .foliumtooltip tr{\n                            text-align: left;\n                        }\n                        .foliumtooltip th{\n                            padding: 2px; padding-right: 8px;\n                        }\n                    &lt;/style&gt;\n            \n    \n                    &lt;style&gt;\n                        .foliumtooltip {\n                            \n                        }\n                       .foliumtooltip table{\n                            margin: auto;\n                        }\n                        .foliumtooltip tr{\n                            text-align: left;\n                        }\n                        .foliumtooltip th{\n                            padding: 2px; padding-right: 8px;\n                        }\n                    &lt;/style&gt;\n            \n&lt;/head&gt;\n&lt;body&gt;\n    \n    \n            &lt;div class=&quot;folium-map&quot; id=&quot;map_8321ccc0d42dffda3505f341fecad777&quot; &gt;&lt;/div&gt;\n        \n&lt;/body&gt;\n&lt;script&gt;\n    \n    \n            var map_8321ccc0d42dffda3505f341fecad777 = L.map(\n                &quot;map_8321ccc0d42dffda3505f341fecad777&quot;,\n                {\n                    center: [51.86259670348013, -1.6327470921026686],\n                    crs: L.CRS.EPSG3857,\n                    ...{\n  &quot;zoom&quot;: 10,\n  &quot;zoomControl&quot;: true,\n  &quot;preferCanvas&quot;: false,\n}\n\n                }\n            );\n            L.control.scale().addTo(map_8321ccc0d42dffda3505f341fecad777);\n\n            \n\n        \n    \n            var tile_layer_d1bc584b5b0d53720cddcf98ede9885b = L.tileLayer(\n                &quot;https://tile.openstreetmap.org/{z}/{x}/{y}.png&quot;,\n                {\n  &quot;minZoom&quot;: 0,\n  &quot;maxZoom&quot;: 19,\n  &quot;maxNativeZoom&quot;: 19,\n  &quot;noWrap&quot;: false,\n  &quot;attribution&quot;: &quot;\\u0026copy; \\u003ca href=\\&quot;https://www.openstreetmap.org/copyright\\&quot;\\u003eOpenStreetMap\\u003c/a\\u003e contributors&quot;,\n  &quot;subdomains&quot;: &quot;abc&quot;,\n  &quot;detectRetina&quot;: false,\n  &quot;tms&quot;: false,\n  &quot;opacity&quot;: 1,\n}\n\n            );\n        \n    \n            tile_layer_d1bc584b5b0d53720cddcf98ede9885b.addTo(map_8321ccc0d42dffda3505f341fecad777);\n        \n    \n            map_8321ccc0d42dffda3505f341fecad777.fitBounds(\n                [[51.85270601731229, -1.6582145396853882], [51.872487389647965, -1.6072796445199489]],\n                {}\n            );\n        \n    \n        function geo_json_11a02cd9c6a626124e7be10983982d92_styler(feature) {\n            switch(feature.id) {\n                default:\n                    return {&quot;color&quot;: &quot;blue&quot;, &quot;fill&quot;: false, &quot;fillColor&quot;: &quot;blue&quot;, &quot;fillOpacity&quot;: 0.5, &quot;weight&quot;: 2};\n            }\n        }\n        function geo_json_11a02cd9c6a626124e7be10983982d92_highlighter(feature) {\n            switch(feature.id) {\n                default:\n                    return {&quot;fillOpacity&quot;: 0.75};\n            }\n        }\n        function geo_json_11a02cd9c6a626124e7be10983982d92_pointToLayer(feature, latlng) {\n            var opts = {\n  &quot;stroke&quot;: true,\n  &quot;color&quot;: &quot;#3388ff&quot;,\n  &quot;weight&quot;: 3,\n  &quot;opacity&quot;: 1.0,\n  &quot;lineCap&quot;: &quot;round&quot;,\n  &quot;lineJoin&quot;: &quot;round&quot;,\n  &quot;dashArray&quot;: null,\n  &quot;dashOffset&quot;: null,\n  &quot;fill&quot;: true,\n  &quot;fillColor&quot;: &quot;#3388ff&quot;,\n  &quot;fillOpacity&quot;: 0.2,\n  &quot;fillRule&quot;: &quot;evenodd&quot;,\n  &quot;bubblingMouseEvents&quot;: true,\n  &quot;radius&quot;: 2,\n};\n            \n            let style = geo_json_11a02cd9c6a626124e7be10983982d92_styler(feature)\n            Object.assign(opts, style)\n            \n            return new L.CircleMarker(latlng, opts)\n        }\n\n        function geo_json_11a02cd9c6a626124e7be10983982d92_onEachFeature(feature, layer) {\n            (function propagate(parent){\n                if (typeof parent.eachLayer !== &quot;function&quot;) {return;}\n                parent.eachLayer(function (child) {\n                    if (child.feature === undefined) { child.feature = feature; }\n                    propagate(child);\n                })\n            })(layer)\n\n            layer.on({\n                mouseout: function(e) {\n                    if(typeof e.target.setStyle === &quot;function&quot;){\n                            geo_json_11a02cd9c6a626124e7be10983982d92.resetStyle(e.target);\n                    }\n                },\n                mouseover: function(e) {\n                    if(typeof e.target.setStyle === &quot;function&quot;){\n                        const highlightStyle = geo_json_11a02cd9c6a626124e7be10983982d92_highlighter(e.target.feature)\n                        e.target.setStyle(highlightStyle);\n                    }\n                },\n            });\n        };\n        var geo_json_11a02cd9c6a626124e7be10983982d92 = L.geoJson(null, {\n                onEachFeature: geo_json_11a02cd9c6a626124e7be10983982d92_onEachFeature,\n            \n                style: geo_json_11a02cd9c6a626124e7be10983982d92_styler,\n                pointToLayer: geo_json_11a02cd9c6a626124e7be10983982d92_pointToLayer,\n            ...{\n}\n        });\n\n        function geo_json_11a02cd9c6a626124e7be10983982d92_add (data) {\n            geo_json_11a02cd9c6a626124e7be10983982d92\n                .addData(data);\n        }\n            geo_json_11a02cd9c6a626124e7be10983982d92_add({&quot;bbox&quot;: [-1.6582145396853882, 51.85270601731229, -1.6072796445199489, 51.872487389647965], &quot;features&quot;: [{&quot;bbox&quot;: [-1.6582145396853882, 51.85270601731229, -1.6072796445199489, 51.872487389647965], &quot;geometry&quot;: {&quot;coordinates&quot;: [[[-1.60787239116745, 51.85270601731229], [-1.6072796445199489, 51.87190194866145], [-1.6576432119739948, 51.872487389647965], [-1.6582145396853882, 51.85329105717968], [-1.60787239116745, 51.85270601731229]]], &quot;type&quot;: &quot;Polygon&quot;}, &quot;id&quot;: &quot;0&quot;, &quot;properties&quot;: {&quot;__folium_color&quot;: &quot;blue&quot;}, &quot;type&quot;: &quot;Feature&quot;}], &quot;type&quot;: &quot;FeatureCollection&quot;});\n\n        \n    \n    geo_json_11a02cd9c6a626124e7be10983982d92.bindTooltip(\n    function(layer){\n    let div = L.DomUtil.create(&#x27;div&#x27;);\n    \n    return div\n    }\n    ,{\n  &quot;sticky&quot;: true,\n  &quot;className&quot;: &quot;foliumtooltip&quot;,\n});\n                     \n    \n            geo_json_11a02cd9c6a626124e7be10983982d92.addTo(map_8321ccc0d42dffda3505f341fecad777);\n        \n    \n        function geo_json_9ad3a095f13bf2ad84fd55b3feb18735_styler(feature) {\n            switch(feature.id) {\n                default:\n                    return {&quot;color&quot;: &quot;red&quot;, &quot;fillColor&quot;: &quot;red&quot;, &quot;fillOpacity&quot;: 0.5, &quot;weight&quot;: 2};\n            }\n        }\n        function geo_json_9ad3a095f13bf2ad84fd55b3feb18735_highlighter(feature) {\n            switch(feature.id) {\n                default:\n                    return {&quot;fillOpacity&quot;: 0.75};\n            }\n        }\n        function geo_json_9ad3a095f13bf2ad84fd55b3feb18735_pointToLayer(feature, latlng) {\n            var opts = {\n  &quot;stroke&quot;: true,\n  &quot;color&quot;: &quot;#3388ff&quot;,\n  &quot;weight&quot;: 3,\n  &quot;opacity&quot;: 1.0,\n  &quot;lineCap&quot;: &quot;round&quot;,\n  &quot;lineJoin&quot;: &quot;round&quot;,\n  &quot;dashArray&quot;: null,\n  &quot;dashOffset&quot;: null,\n  &quot;fill&quot;: true,\n  &quot;fillColor&quot;: &quot;#3388ff&quot;,\n  &quot;fillOpacity&quot;: 0.2,\n  &quot;fillRule&quot;: &quot;evenodd&quot;,\n  &quot;bubblingMouseEvents&quot;: true,\n  &quot;radius&quot;: 2,\n};\n            \n            let style = geo_json_9ad3a095f13bf2ad84fd55b3feb18735_styler(feature)\n            Object.assign(opts, style)\n            \n            return new L.CircleMarker(latlng, opts)\n        }\n\n        function geo_json_9ad3a095f13bf2ad84fd55b3feb18735_onEachFeature(feature, layer) {\n            (function propagate(parent){\n                if (typeof parent.eachLayer !== &quot;function&quot;) {return;}\n                parent.eachLayer(function (child) {\n                    if (child.feature === undefined) { child.feature = feature; }\n                    propagate(child);\n                })\n            })(layer)\n\n            layer.on({\n                mouseout: function(e) {\n                    if(typeof e.target.setStyle === &quot;function&quot;){\n                            geo_json_9ad3a095f13bf2ad84fd55b3feb18735.resetStyle(e.target);\n                    }\n                },\n                mouseover: function(e) {\n                    if(typeof e.target.setStyle === &quot;function&quot;){\n                        const highlightStyle = geo_json_9ad3a095f13bf2ad84fd55b3feb18735_highlighter(e.target.feature)\n                        e.target.setStyle(highlightStyle);\n                    }\n                },\n            });\n        };\n        var geo_json_9ad3a095f13bf2ad84fd55b3feb18735 = L.geoJson(null, {\n                onEachFeature: geo_json_9ad3a095f13bf2ad84fd55b3feb18735_onEachFeature,\n            \n                style: geo_json_9ad3a095f13bf2ad84fd55b3feb18735_styler,\n                pointToLayer: geo_json_9ad3a095f13bf2ad84fd55b3feb18735_pointToLayer,\n            ...{\n}\n        });\n\n        function geo_json_9ad3a095f13bf2ad84fd55b3feb18735_add (data) {\n            geo_json_9ad3a095f13bf2ad84fd55b3feb18735\n                .addData(data);\n        }\n            geo_json_9ad3a095f13bf2ad84fd55b3feb18735_add({&quot;bbox&quot;: [-1.643417, 51.862027, -1.6221015, 51.863275], &quot;features&quot;: [{&quot;bbox&quot;: [-1.6221015, 51.862226, -1.6221015, 51.862226], &quot;geometry&quot;: {&quot;coordinates&quot;: [-1.6221015, 51.862226], &quot;type&quot;: &quot;Point&quot;}, &quot;id&quot;: &quot;0&quot;, &quot;properties&quot;: {&quot;Latitude&quot;: 51.862226, &quot;Longitude&quot;: -1.6221015, &quot;Site Name&quot;: &quot;P1&quot;, &quot;__folium_color&quot;: &quot;red&quot;}, &quot;type&quot;: &quot;Feature&quot;}, {&quot;bbox&quot;: [-1.6224162, 51.862794, -1.6224162, 51.862794], &quot;geometry&quot;: {&quot;coordinates&quot;: [-1.6224162, 51.862794], &quot;type&quot;: &quot;Point&quot;}, &quot;id&quot;: &quot;1&quot;, &quot;properties&quot;: {&quot;Latitude&quot;: 51.862794, &quot;Longitude&quot;: -1.6224162, &quot;Site Name&quot;: &quot;P2&quot;, &quot;__folium_color&quot;: &quot;red&quot;}, &quot;type&quot;: &quot;Feature&quot;}, {&quot;bbox&quot;: [-1.6231983, 51.863048, -1.6231983, 51.863048], &quot;geometry&quot;: {&quot;coordinates&quot;: [-1.6231983, 51.863048], &quot;type&quot;: &quot;Point&quot;}, &quot;id&quot;: &quot;2&quot;, &quot;properties&quot;: {&quot;Latitude&quot;: 51.863048, &quot;Longitude&quot;: -1.6231983, &quot;Site Name&quot;: &quot;P3&quot;, &quot;__folium_color&quot;: &quot;red&quot;}, &quot;type&quot;: &quot;Feature&quot;}, {&quot;bbox&quot;: [-1.6319884, 51.862518, -1.6319884, 51.862518], &quot;geometry&quot;: {&quot;coordinates&quot;: [-1.6319884, 51.862518], &quot;type&quot;: &quot;Point&quot;}, &quot;id&quot;: &quot;3&quot;, &quot;properties&quot;: {&quot;Latitude&quot;: 51.862518, &quot;Longitude&quot;: -1.6319884, &quot;Site Name&quot;: &quot;P4&quot;, &quot;__folium_color&quot;: &quot;red&quot;}, &quot;type&quot;: &quot;Feature&quot;}, {&quot;bbox&quot;: [-1.6359713, 51.862027, -1.6359713, 51.862027], &quot;geometry&quot;: {&quot;coordinates&quot;: [-1.6359713, 51.862027], &quot;type&quot;: &quot;Point&quot;}, &quot;id&quot;: &quot;4&quot;, &quot;properties&quot;: {&quot;Latitude&quot;: 51.862027, &quot;Longitude&quot;: -1.6359713, &quot;Site Name&quot;: &quot;P5&quot;, &quot;__folium_color&quot;: &quot;red&quot;}, &quot;type&quot;: &quot;Feature&quot;}, {&quot;bbox&quot;: [-1.638912, 51.862926, -1.638912, 51.862926], &quot;geometry&quot;: {&quot;coordinates&quot;: [-1.638912, 51.862926], &quot;type&quot;: &quot;Point&quot;}, &quot;id&quot;: &quot;5&quot;, &quot;properties&quot;: {&quot;Latitude&quot;: 51.862926, &quot;Longitude&quot;: -1.638912, &quot;Site Name&quot;: &quot;P6&quot;, &quot;__folium_color&quot;: &quot;red&quot;}, &quot;type&quot;: &quot;Feature&quot;}, {&quot;bbox&quot;: [-1.6384445, 51.863275, -1.6384445, 51.863275], &quot;geometry&quot;: {&quot;coordinates&quot;: [-1.6384445, 51.863275], &quot;type&quot;: &quot;Point&quot;}, &quot;id&quot;: &quot;6&quot;, &quot;properties&quot;: {&quot;Latitude&quot;: 51.863275, &quot;Longitude&quot;: -1.6384445, &quot;Site Name&quot;: &quot;P7&quot;, &quot;__folium_color&quot;: &quot;red&quot;}, &quot;type&quot;: &quot;Feature&quot;}, {&quot;bbox&quot;: [-1.6423662, 51.86317, -1.6423662, 51.86317], &quot;geometry&quot;: {&quot;coordinates&quot;: [-1.6423662, 51.86317], &quot;type&quot;: &quot;Point&quot;}, &quot;id&quot;: &quot;7&quot;, &quot;properties&quot;: {&quot;Latitude&quot;: 51.86317, &quot;Longitude&quot;: -1.6423662, &quot;Site Name&quot;: &quot;P8&quot;, &quot;__folium_color&quot;: &quot;red&quot;}, &quot;type&quot;: &quot;Feature&quot;}, {&quot;bbox&quot;: [-1.643417, 51.862517, -1.643417, 51.862517], &quot;geometry&quot;: {&quot;coordinates&quot;: [-1.643417, 51.862517], &quot;type&quot;: &quot;Point&quot;}, &quot;id&quot;: &quot;8&quot;, &quot;properties&quot;: {&quot;Latitude&quot;: 51.862517, &quot;Longitude&quot;: -1.643417, &quot;Site Name&quot;: &quot;P9&quot;, &quot;__folium_color&quot;: &quot;red&quot;}, &quot;type&quot;: &quot;Feature&quot;}], &quot;type&quot;: &quot;FeatureCollection&quot;});\n\n        \n    \n    geo_json_9ad3a095f13bf2ad84fd55b3feb18735.bindTooltip(\n    function(layer){\n    let div = L.DomUtil.create(&#x27;div&#x27;);\n    \n    let handleObject = feature =&gt; {\n        if (feature === null) {\n            return &#x27;&#x27;;\n        } else if (typeof(feature)==&#x27;object&#x27;) {\n            return JSON.stringify(feature);\n        } else {\n            return feature;\n        }\n    }\n    let fields = [&quot;Site Name&quot;, &quot;Latitude&quot;, &quot;Longitude&quot;];\n    let aliases = [&quot;Site Name&quot;, &quot;Latitude&quot;, &quot;Longitude&quot;];\n    let table = &#x27;&lt;table&gt;&#x27; +\n        String(\n        fields.map(\n        (v,i)=&gt;\n        `&lt;tr&gt;\n            &lt;th&gt;${aliases[i]}&lt;/th&gt;\n            \n            &lt;td&gt;${handleObject(layer.feature.properties[v])}&lt;/td&gt;\n        &lt;/tr&gt;`).join(&#x27;&#x27;))\n    +&#x27;&lt;/table&gt;&#x27;;\n    div.innerHTML=table;\n    \n    return div\n    }\n    ,{\n  &quot;sticky&quot;: true,\n  &quot;className&quot;: &quot;foliumtooltip&quot;,\n});\n                     \n    \n            geo_json_9ad3a095f13bf2ad84fd55b3feb18735.addTo(map_8321ccc0d42dffda3505f341fecad777);\n        \n    \n            var layer_control_66bd3a9ab322a15da193c25e32404fed_layers = {\n                base_layers : {\n                    &quot;openstreetmap&quot; : tile_layer_d1bc584b5b0d53720cddcf98ede9885b,\n                },\n                overlays :  {\n                    &quot;AOI bounding box&quot; : geo_json_11a02cd9c6a626124e7be10983982d92,\n                    &quot;Areas / points of interest&quot; : geo_json_9ad3a095f13bf2ad84fd55b3feb18735,\n                },\n            };\n            let layer_control_66bd3a9ab322a15da193c25e32404fed = L.control.layers(\n                layer_control_66bd3a9ab322a15da193c25e32404fed_layers.base_layers,\n                layer_control_66bd3a9ab322a15da193c25e32404fed_layers.overlays,\n                {\n  &quot;position&quot;: &quot;topright&quot;,\n  &quot;collapsed&quot;: true,\n  &quot;autoZIndex&quot;: true,\n}\n            ).addTo(map_8321ccc0d42dffda3505f341fecad777);\n\n        \n    \n            map_8321ccc0d42dffda3505f341fecad777.fitBounds(\n                [[51.85270601731229, -1.6582145396853882], [51.872487389647965, -1.6072796445199489]],\n                {}\n            );\n        \n&lt;/script&gt;\n&lt;/html&gt;\" style=\"position:absolute;width:100%;height:100%;left:0;top:0;border:none !important;\" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe></div></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "RGSE",
+      "code_hash": "101c9cfbc40876248eef535c208e59c4",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"2-connect-to-the-cdse-openeo-federation\">2 \u00b7 Connect to the CDSE openEO federation</h2>\n<span class=\"paragraph\">Authentication uses OIDC: a browser window opens, you log in with your\n<a href=\"https://dataspace.copernicus.eu/\" rel=\"noopener noreferrer\" target=\"_blank\">CDSE account</a> (free registration), and the\nclient caches the refresh token locally.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Kclp",
+      "code_hash": "b0815cc1e388156c184a67adca97584c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-ui-element object-id='Kclp-0' random-id='274d6bbd-fc75-d94a-bf8a-28b0e8e2a598'><marimo-button data-initial-value='0' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003e\ud83d\udd0c Connect &amp;amp; authenticate to CDSE&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-kind='&quot;neutral&quot;' data-disabled='false' data-full-width='false'></marimo-button></marimo-ui-element>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "emfo",
+      "code_hash": "63191a016f89e80f4f4866ca224e332a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\"><em>Click the button above to connect to <code>openeofed.dataspace.copernicus.eu</code>.</em></span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Hstk",
+      "code_hash": "cf9a3e3e9193438de81455c8aa24f9e0",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"3-workflow-1-ndwi-surface-water-sentinel-2\">3 \u00b7 Workflow 1 \u2014 NDWI surface water (Sentinel-2)</h2>\n<span class=\"paragraph\"><strong>Method.</strong> The Normalised Difference Water Index highlights open water:</span>\n<marimo-tex class=\"arithmatex\">||[NDWI = \\frac{B03 - B08}{B03 + B08}||]</marimo-tex><span class=\"paragraph\">The UDP (<code>ndwi_s2_clear_v2</code>):</span>\n<ol>\n<li>Loads Sentinel-2 L2A bands <strong>B03</strong> (green), <strong>B08</strong> (NIR) and the <strong>SCL</strong>\n   scene-classification layer, filtering scenes by a <code>max_cloud_cover</code> parameter.</li>\n<li>Applies the 1e-4 reflectance scale factor and computes NDWI.</li>\n<li>Masks pixels classified as cloud shadow (SCL 3) or cloud (SCL 8, 9) to no-data.</li>\n<li>Returns a single band named <code>NDWI</code>.</li>\n</ol>\n<span class=\"paragraph\">The process graph is validated as strict JSON (no NaN/Inf) before upload, saved\nlocally for reproducibility, then registered on CDSE. One batch job is created\nper calendar year in the POI; with <code>ndwi_wait = True</code> the cell waits for each\njob, downloads the NetCDF and normalises the variable name to <code>ndwi</code>.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "nWHF",
+      "code_hash": "291f311c28a526002947069fbc2a6e26",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-ui-element object-id='nWHF-0' random-id='6ad94d4c-98dd-c0bc-7e1e-87c95d5c6b02'><marimo-button data-initial-value='0' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003e\u25b6 Register NDWI UDP &amp;amp; run batch jobs&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-kind='&quot;neutral&quot;' data-disabled='false' data-full-width='false'></marimo-button></marimo-ui-element>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "iLit",
+      "code_hash": "f8c6e6653e464b9a982144e1615a1864",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ZHCJ",
+      "code_hash": "498f3ed6707f75606c53264fe9563e03",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"interactive-result-ndwi-water-mask\">Interactive result \u2014 NDWI water mask</h3>\n<span class=\"paragraph\">Pixels with NDWI &gt; 0 (open-water candidates), one map per acquisition date.\nPick a date below, then zoom/pan into any region (drag to box-zoom,\ndouble-click to reset).</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ROlb",
+      "code_hash": "dd265f74be0c50d2f08f184d44119f96",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Jatz",
+      "code_hash": null,
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "qnkX",
+      "code_hash": "fbbe84091397da4275e11c8ac5f0e941",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"4-workflow-2-sar-flood-mask-fixed-thresholds-sentinel-1\">4 \u00b7 Workflow 2 \u2014 SAR flood mask, fixed thresholds (Sentinel-1)</h2>\n<span class=\"paragraph\"><strong>Method.</strong> Smooth open water acts as a mirror for C-band radar, so flooded\npixels show very low backscatter. The UDP (<code>flood_mask_s1_vh_v2</code>):</span>\n<ol>\n<li>Loads Sentinel-1 GRD <strong>VV</strong> and <strong>VH</strong> for the selected area and dates.</li>\n<li>Applies the <code>sigma0-ellipsoid</code> backscatter correction using the Copernicus\n   30 m elevation model.</li>\n<li>Converts positive linear values to decibels.</li>\n<li>Classifies pixels as flood candidates (<code>1</code>) where <strong>VV &lt; \u221213.4 dB AND\n   VH &lt; \u221222.2 dB</strong> (both thresholds are UDP parameters); other valid pixels\n   become <code>0</code>; invalid or missing values stay no-data.</li>\n</ol>\n<span class=\"paragraph\">This is a simple threshold indicator, not a validated flood extent: it includes\npermanent water and may need threshold tuning and extra masking per site. For\ncontext see the\n<a href=\"https://www.sciencedirect.com/science/article/pii/S0034425726000969?via%3Dihub\" rel=\"noopener noreferrer\" target=\"_blank\">referenced article</a>.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "TqIu",
+      "code_hash": "90cbaee2022747deeaa1b3a91cfc7717",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-ui-element object-id='TqIu-0' random-id='1937ef51-0016-7a46-7367-d7a38140fed8'><marimo-button data-initial-value='0' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003e\u25b6 Register fixed-threshold UDP &amp;amp; submit jobs&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-kind='&quot;neutral&quot;' data-disabled='false' data-full-width='false'></marimo-button></marimo-ui-element>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Vxnm",
+      "code_hash": "3e9fc15c2766ac87c7bfbada9f6a3ae4",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "DnEU",
+      "code_hash": "e076d9cc8b58cdb4a310aabb2e02fd4f",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ulZA",
+      "code_hash": "1d6dfe70ab9c0f98495dc45cb4718f94",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"interactive-result-fixed-threshold-flood-mask\">Interactive result \u2014 fixed-threshold flood mask</h3>\n<span class=\"paragraph\">Pick a date below, then zoom/pan into any region (drag to box-zoom,\ndouble-click to reset).</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ecfG",
+      "code_hash": "e89d7f7db26aed41a68ba42335b1b943",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Rcky",
+      "code_hash": null,
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "pHFh",
+      "code_hash": "ec611950d200e467b1bd1e6823d6e19f",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"5-workflow-3-soil-moisture-seasonal-anomaly-clms-ssm-1-km\">5 \u00b7 Workflow 3 \u2014 Soil-moisture seasonal anomaly (CLMS SSM 1 km)</h2>\n<span class=\"paragraph\"><strong>Method.</strong> Computes a per-pixel, per-date seasonal <strong>z-score</strong> of surface soil\nmoisture from the CDSE CLMS SSM Europe 1 km daily collection (discovered at\nruntime by searching the collection list for \"soil moisture\"):</span>\n<marimo-tex class=\"arithmatex\">||[anomaly = \\frac{SSM - \\mu_{seasonal}}{\\sigma_{seasonal}}||]</marimo-tex><ul>\n<li>For each target date, the baseline pools the three previous years within \u00b13\n  calendar days (29 February \u2192 28 February in non-leap years).</li>\n<li>Raw packed values outside 0\u2013200 (flags/no-data) are masked; a 0.5 scale factor\n  converts to percent saturation.</li>\n<li>Z-scores require \u2265 2 finite baseline samples and strictly positive baseline\n  standard deviation.</li>\n</ul>\n<span class=\"paragraph\">Positive anomalies (wetter than the seasonal norm) complement the radar flood\nmasks at coarser resolution. Output: annual NetCDF under\n<code>eo_data/&lt;site&gt;/SSM_seasonal_anomaly_udp/&lt;year&gt;/</code>.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "NCOB",
+      "code_hash": "b39eb6532ce162178dceeabb1d105633",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-ui-element object-id='NCOB-0' random-id='bc84e150-0d0b-7ddd-1729-d4b8cd59a760'><marimo-button data-initial-value='0' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003e\u25b6 Register SSM anomaly UDP &amp;amp; submit job&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-kind='&quot;neutral&quot;' data-disabled='false' data-full-width='false'></marimo-button></marimo-ui-element>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "aqbW",
+      "code_hash": "e68c2900134dfd6fa793f9fde59b7259",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "TRpd",
+      "code_hash": "a0094169702fb2f29eaa79507fe5dc8a",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "TXez",
+      "code_hash": "97aa221edd9391cca02ca00ad6686be7",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"interactive-result-positive-soil-moisture-anomaly\">Interactive result \u2014 positive soil-moisture anomaly</h3>\n<span class=\"paragraph\">Pick a date below, then zoom/pan into any region (drag to box-zoom,\ndouble-click to reset).</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "dNNg",
+      "code_hash": "4bfff828b86e3cfacf3f5a57a39a97ea",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "RkCP",
+      "code_hash": null,
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "yCnT",
+      "code_hash": "bbdbeac1c658f5472fad9869d52cb652",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"6-wrap-up\">6 \u00b7 Wrap-up</h2>\n<span class=\"paragraph\"><strong>What we built</strong> \u2014 three server-side, parameterised UDPs, each reusable from any\nopenEO client with a one-liner:</span>\n<div class=\"language-python codehilite\"><pre><span></span><code><span class=\"n\">cube</span> <span class=\"o\">=</span> <span class=\"n\">connection</span><span class=\"o\">.</span><span class=\"n\">datacube_from_process</span><span class=\"p\">(</span>\n    <span class=\"n\">process_id</span><span class=\"o\">=</span><span class=\"s2\">&quot;ndwi_s2_clear_v2&quot;</span><span class=\"p\">,</span>\n    <span class=\"n\">temporal_extent</span><span class=\"o\">=</span><span class=\"p\">[</span><span class=\"s2\">&quot;2024-11-20&quot;</span><span class=\"p\">,</span> <span class=\"s2\">&quot;2024-11-30&quot;</span><span class=\"p\">],</span>\n    <span class=\"n\">spatial_extent</span><span class=\"o\">=</span><span class=\"p\">{</span><span class=\"s2\">&quot;west&quot;</span><span class=\"p\">:</span> <span class=\"n\">W</span><span class=\"p\">,</span> <span class=\"s2\">&quot;south&quot;</span><span class=\"p\">:</span> <span class=\"n\">S</span><span class=\"p\">,</span> <span class=\"s2\">&quot;east&quot;</span><span class=\"p\">:</span> <span class=\"n\">E</span><span class=\"p\">,</span> <span class=\"s2\">&quot;north&quot;</span><span class=\"p\">:</span> <span class=\"n\">N</span><span class=\"p\">,</span> <span class=\"s2\">&quot;crs&quot;</span><span class=\"p\">:</span> <span class=\"s2\">&quot;EPSG:4326&quot;</span><span class=\"p\">},</span>\n    <span class=\"n\">max_cloud_cover</span><span class=\"o\">=</span><span class=\"mi\">50</span><span class=\"p\">,</span>\n<span class=\"p\">)</span>\n</code></pre></div>\n<span class=\"paragraph\"><strong>Outputs</strong> land in <code>eo_data/&lt;site&gt;/&lt;workflow&gt;/&lt;year&gt;/</code> as NetCDF, explored here\nwith the interactive per-date maps.</span>\n<span class=\"paragraph\"><strong>Job management tips</strong></span>\n<div class=\"language-python codehilite\"><pre><span></span><code><span class=\"n\">connection</span><span class=\"o\">.</span><span class=\"n\">list_jobs</span><span class=\"p\">()</span>                      <span class=\"c1\"># inspect your batch jobs</span>\n<span class=\"n\">connection</span><span class=\"o\">.</span><span class=\"n\">job</span><span class=\"p\">(</span><span class=\"s2\">&quot;&lt;job_id&gt;&quot;</span><span class=\"p\">)</span><span class=\"o\">.</span><span class=\"n\">stop</span><span class=\"p\">()</span>           <span class=\"c1\"># cancel a running job</span>\n<span class=\"n\">connection</span><span class=\"o\">.</span><span class=\"n\">job</span><span class=\"p\">(</span><span class=\"s2\">&quot;&lt;job_id&gt;&quot;</span><span class=\"p\">)</span><span class=\"o\">.</span><span class=\"n\">logs</span><span class=\"p\">(</span><span class=\"n\">level</span><span class=\"o\">=</span><span class=\"s2\">&quot;error&quot;</span><span class=\"p\">)</span>\n</code></pre></div>\n<span class=\"paragraph\"><strong>Links</strong> \u2014 <a href=\"https://open-eo.github.io/openeo-python-client/\" rel=\"noopener noreferrer\" target=\"_blank\">openEO Python client</a> \u00b7\n<a href=\"https://documentation.dataspace.copernicus.eu/APIs/openEO/openEO.html\" rel=\"noopener noreferrer\" target=\"_blank\">CDSE openEO docs</a> \u00b7\n<a href=\"https://spongeworks.eu/\" rel=\"noopener noreferrer\" target=\"_blank\">SpongeWorks</a></span></span>"
+          }
+        }
+      ],
+      "console": []
+    }
+  ]
+}
